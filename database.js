@@ -1,11 +1,11 @@
-const Database = require('better-sqlite3');
-const path = require('path');
+const Database = require("better-sqlite3");
+const path = require("path");
 
-const dbPath = path.join(__dirname, 'care_center.db');
+const dbPath = path.join(__dirname, "care_center.db");
 const db = new Database(dbPath);
 
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
+db.pragma("journal_mode = WAL");
+db.pragma("foreign_keys = ON");
 
 function initDatabase() {
   db.exec(`
@@ -87,9 +87,52 @@ function initDatabase() {
       created_at TEXT DEFAULT (datetime('now', 'localtime')),
       FOREIGN KEY (elder_id) REFERENCES elders(id)
     );
+
+    CREATE TABLE IF NOT EXISTS schedules (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      caregiver_id INTEGER NOT NULL,
+      shift_date TEXT NOT NULL,
+      shift TEXT NOT NULL CHECK(shift IN ('早班', '中班', '晚班')),
+      status TEXT NOT NULL DEFAULT '正常' CHECK(status IN ('正常', '请假', '调休', '替班')),
+      notes TEXT,
+      created_at TEXT DEFAULT (datetime('now', 'localtime')),
+      FOREIGN KEY (caregiver_id) REFERENCES caregivers(id),
+      UNIQUE(caregiver_id, shift_date, shift)
+    );
+
+    CREATE TABLE IF NOT EXISTS shift_handovers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      shift_date TEXT NOT NULL,
+      shift TEXT NOT NULL CHECK(shift IN ('早班', '中班', '晚班')),
+      outgoing_caregiver_id INTEGER NOT NULL,
+      incoming_caregiver_id INTEGER,
+      status TEXT NOT NULL DEFAULT '待交接' CHECK(status IN ('待交接', '已交接', '已签收', '异常', '无人接班')),
+      handover_time TEXT,
+      confirm_time TEXT,
+      notes TEXT,
+      created_at TEXT DEFAULT (datetime('now', 'localtime')),
+      FOREIGN KEY (outgoing_caregiver_id) REFERENCES caregivers(id),
+      FOREIGN KEY (incoming_caregiver_id) REFERENCES caregivers(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS handover_elder_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      handover_id INTEGER NOT NULL,
+      elder_id INTEGER NOT NULL,
+      care_record_id INTEGER,
+      medication_summary TEXT,
+      physical_condition TEXT,
+      has_abnormal INTEGER DEFAULT 0,
+      abnormal_description TEXT,
+      notes TEXT,
+      created_at TEXT DEFAULT (datetime('now', 'localtime')),
+      FOREIGN KEY (handover_id) REFERENCES shift_handovers(id),
+      FOREIGN KEY (elder_id) REFERENCES elders(id),
+      FOREIGN KEY (care_record_id) REFERENCES care_records(id)
+    );
   `);
 
-  console.log('数据库初始化完成');
+  console.log("数据库初始化完成");
 }
 
 module.exports = { db, initDatabase };

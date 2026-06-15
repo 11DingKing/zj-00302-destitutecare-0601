@@ -9,6 +9,8 @@ const caregiversRouter = require("./routes/caregivers");
 const careRecordsRouter = require("./routes/careRecords");
 const reviewsRouter = require("./routes/reviews");
 const statisticsRouter = require("./routes/statistics");
+const schedulesRouter = require("./routes/schedules");
+const handoversRouter = require("./routes/handovers");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -22,7 +24,7 @@ initIfEmpty();
 app.get("/", (req, res) => {
   res.json({
     name: "特困人员集中供养中心管理系统",
-    version: "1.0.0",
+    version: "1.1.0",
     description: "后端 API 服务",
     endpoints: {
       elders: "/api/elders - 老人管理",
@@ -30,6 +32,8 @@ app.get("/", (req, res) => {
       caregivers: "/api/caregivers - 护理人员管理",
       care_records: "/api/care-records - 护理记录",
       reviews: "/api/reviews - 资格复核",
+      schedules: "/api/schedules - 排班管理",
+      handovers: "/api/handovers - 交接班管理",
       statistics: "/api/statistics - 统计报表",
     },
   });
@@ -40,6 +44,8 @@ app.use("/api/beds", bedsRouter);
 app.use("/api/caregivers", caregiversRouter);
 app.use("/api/care-records", careRecordsRouter);
 app.use("/api/reviews", reviewsRouter);
+app.use("/api/schedules", schedulesRouter);
+app.use("/api/handovers", handoversRouter);
 app.use("/api/statistics", statisticsRouter);
 
 app.use((err, req, res, next) => {
@@ -60,8 +66,18 @@ app.listen(PORT, () => {
   console.log(`   GET  /api/care-records     - 获取护理记录`);
   console.log(`   GET  /api/care-records/abnormal - 异常记录`);
   console.log(`   GET  /api/reviews/pending  - 待复核老人`);
+  console.log(`   GET  /api/schedules        - 获取排班列表`);
+  console.log(`   GET  /api/schedules/weekly - 周排班表`);
+  console.log(`   POST /api/schedules        - 创建排班`);
+  console.log(`   POST /api/schedules/bulk   - 批量排班`);
+  console.log(`   GET  /api/handovers        - 获取交接班记录`);
+  console.log(`   GET  /api/handovers/pending - 待交接/待签收列表`);
+  console.log(`   GET  /api/handovers/abnormal - 异常交接提醒`);
+  console.log(`   POST /api/handovers        - 提交交接班`);
+  console.log(`   POST /api/handovers/:id/confirm - 确认签收`);
   console.log(`   GET  /api/statistics/overview - 总览统计`);
   console.log(`   GET  /api/statistics/by-self-care-level - 按自理等级统计`);
   console.log(`   GET  /api/statistics/care-ratio - 护理配比统计`);
-  console.log(`   GET  /api/statistics/review-completion - 复核完成率\n`);
+  console.log(`   GET  /api/statistics/review-completion - 复核完成率`);
+  console.log(`   GET  /api/statistics/handover-completion - 交接完成率\n`);
 });
