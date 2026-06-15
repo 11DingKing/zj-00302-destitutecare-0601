@@ -1,0 +1,67 @@
+const express = require('express');
+const cors = require('cors');
+const bodyParser = require('body-parser');
+const { initDatabase } = require('./database');
+
+const eldersRouter = require('./routes/elders');
+const bedsRouter = require('./routes/beds');
+const caregiversRouter = require('./routes/caregivers');
+const careRecordsRouter = require('./routes/careRecords');
+const reviewsRouter = require('./routes/reviews');
+const statisticsRouter = require('./routes/statistics');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.use(cors());
+app.use(bodyParser.json());
+app.use(bodyParser.urlencoded({ extended: true }));
+
+initDatabase();
+
+app.get('/', (req, res) => {
+  res.json({
+    name: '特困人员集中供养中心管理系统',
+    version: '1.0.0',
+    description: '后端 API 服务',
+    endpoints: {
+      elders: '/api/elders - 老人管理',
+      beds: '/api/beds - 床位管理',
+      caregivers: '/api/caregivers - 护理人员管理',
+      care_records: '/api/care-records - 护理记录',
+      reviews: '/api/reviews - 资格复核',
+      statistics: '/api/statistics - 统计报表'
+    }
+  });
+});
+
+app.use('/api/elders', eldersRouter);
+app.use('/api/beds', bedsRouter);
+app.use('/api/caregivers', caregiversRouter);
+app.use('/api/care-records', careRecordsRouter);
+app.use('/api/reviews', reviewsRouter);
+app.use('/api/statistics', statisticsRouter);
+
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(500).json({ error: err.message || '服务器内部错误' });
+});
+
+app.listen(PORT, () => {
+  console.log(`\n🏠 特困人员集中供养中心管理系统已启动`);
+  console.log(`📍 服务地址: http://localhost:${PORT}`);
+  console.log(`\n📋 API 文档:`);
+  console.log(`   GET  /api/elders           - 获取老人列表`);
+  console.log(`   POST /api/elders           - 新增老人档案`);
+  console.log(`   POST /api/elders/:id/check-in - 办理入住`);
+  console.log(`   POST /api/elders/:id/change-status - 状态流转`);
+  console.log(`   GET  /api/beds             - 获取床位列表`);
+  console.log(`   GET  /api/caregivers       - 获取护理人员列表`);
+  console.log(`   GET  /api/care-records     - 获取护理记录`);
+  console.log(`   GET  /api/care-records/abnormal - 异常记录`);
+  console.log(`   GET  /api/reviews/pending  - 待复核老人`);
+  console.log(`   GET  /api/statistics/overview - 总览统计`);
+  console.log(`   GET  /api/statistics/by-self-care-level - 按自理等级统计`);
+  console.log(`   GET  /api/statistics/care-ratio - 护理配比统计`);
+  console.log(`   GET  /api/statistics/review-completion - 复核完成率\n`);
+});
