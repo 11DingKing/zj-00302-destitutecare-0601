@@ -1,14 +1,14 @@
-const express = require('express');
-const cors = require('cors');
-const bodyParser = require('body-parser');
-const { initDatabase } = require('./database');
+const express = require("express");
+const cors = require("cors");
+const bodyParser = require("body-parser");
+const { initIfEmpty } = require("./scripts/initData");
 
-const eldersRouter = require('./routes/elders');
-const bedsRouter = require('./routes/beds');
-const caregiversRouter = require('./routes/caregivers');
-const careRecordsRouter = require('./routes/careRecords');
-const reviewsRouter = require('./routes/reviews');
-const statisticsRouter = require('./routes/statistics');
+const eldersRouter = require("./routes/elders");
+const bedsRouter = require("./routes/beds");
+const caregiversRouter = require("./routes/caregivers");
+const careRecordsRouter = require("./routes/careRecords");
+const reviewsRouter = require("./routes/reviews");
+const statisticsRouter = require("./routes/statistics");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -17,34 +17,34 @@ app.use(cors());
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 
-initDatabase();
+initIfEmpty();
 
-app.get('/', (req, res) => {
+app.get("/", (req, res) => {
   res.json({
-    name: '特困人员集中供养中心管理系统',
-    version: '1.0.0',
-    description: '后端 API 服务',
+    name: "特困人员集中供养中心管理系统",
+    version: "1.0.0",
+    description: "后端 API 服务",
     endpoints: {
-      elders: '/api/elders - 老人管理',
-      beds: '/api/beds - 床位管理',
-      caregivers: '/api/caregivers - 护理人员管理',
-      care_records: '/api/care-records - 护理记录',
-      reviews: '/api/reviews - 资格复核',
-      statistics: '/api/statistics - 统计报表'
-    }
+      elders: "/api/elders - 老人管理",
+      beds: "/api/beds - 床位管理",
+      caregivers: "/api/caregivers - 护理人员管理",
+      care_records: "/api/care-records - 护理记录",
+      reviews: "/api/reviews - 资格复核",
+      statistics: "/api/statistics - 统计报表",
+    },
   });
 });
 
-app.use('/api/elders', eldersRouter);
-app.use('/api/beds', bedsRouter);
-app.use('/api/caregivers', caregiversRouter);
-app.use('/api/care-records', careRecordsRouter);
-app.use('/api/reviews', reviewsRouter);
-app.use('/api/statistics', statisticsRouter);
+app.use("/api/elders", eldersRouter);
+app.use("/api/beds", bedsRouter);
+app.use("/api/caregivers", caregiversRouter);
+app.use("/api/care-records", careRecordsRouter);
+app.use("/api/reviews", reviewsRouter);
+app.use("/api/statistics", statisticsRouter);
 
 app.use((err, req, res, next) => {
   console.error(err.stack);
-  res.status(500).json({ error: err.message || '服务器内部错误' });
+  res.status(500).json({ error: err.message || "服务器内部错误" });
 });
 
 app.listen(PORT, () => {

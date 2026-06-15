@@ -5,10 +5,15 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "dev": "node server.js",
     "init-db": "node scripts/initData.js",
-    "dev": "node server.js"
+    "reset-db": "node scripts/initData.js"
   },
-  "keywords": ["elderly", "care", "management"],
+  "keywords": [
+    "elderly",
+    "care",
+    "management"
+  ],
   "author": "",
   "license": "ISC",
   "dependencies": {
