@@ -1,12 +1,15 @@
 const express = require("express");
 const router = express.Router();
 const { db } = require("../database");
-
-const CARE_RATIO = {
-  自理: 12,
-  半失能: 6,
-  失能: 3,
-};
+const {
+  CARE_RATIO,
+  SELF_CARE_LEVELS,
+  ELDER_STATUSES,
+  ACTIVE_STATUSES,
+  SHIFTS,
+  getCareRatioInfo,
+  isReviewDue,
+} = require("../config/constants");
 
 router.get("/overview", (req, res) => {
   const totalElders = db
@@ -71,7 +74,7 @@ router.get("/overview", (req, res) => {
 });
 
 router.get("/by-self-care-level", (req, res) => {
-  const levels = ["自理", "半失能", "失能"];
+  const levels = SELF_CARE_LEVELS;
   const result = {};
 
   levels.forEach((level) => {
@@ -97,7 +100,7 @@ router.get("/by-self-care-level", (req, res) => {
 });
 
 router.get("/care-ratio", (req, res) => {
-  const levels = ["自理", "半失能", "失能"];
+  const levels = SELF_CARE_LEVELS;
   const result = {};
 
   levels.forEach((level) => {
@@ -112,17 +115,7 @@ router.get("/care-ratio", (req, res) => {
       )
       .get(level).count;
 
-    const standardRatio = CARE_RATIO[level];
-    const requiredCaregivers = Math.ceil(elderCount / standardRatio);
-    const actualRatio =
-      caregiverCount > 0 ? (elderCount / caregiverCount).toFixed(1) : "-";
-    const isCompliant = caregiverCount >= requiredCaregivers;
-    const complianceRate =
-      requiredCaregivers > 0
-        ? ((caregiverCount / requiredCaregivers) * 100).toFixed(1) + "%"
-        : elderCount === 0
-          ? "100%"
-          : "0%";
+    const ratioInfo = getCareRatioInfo(elderCount, caregiverCount, level);
 
     const mismatchedElders = db
       .prepare(
@@ -155,13 +148,7 @@ router.get("/care-ratio", (req, res) => {
       .all(level);
 
     result[level] = {
-      elder_count: elderCount,
-      caregiver_count: caregiverCount,
-      standard_ratio: `1:${standardRatio}`,
-      actual_ratio: actualRatio !== "-" ? `1:${actualRatio}` : "-",
-      required_caregivers: requiredCaregivers,
-      is_compliant: isCompliant,
-      compliance_rate: complianceRate,
+      ...ratioInfo,
       mismatched_elder_count: mismatchedElders.length,
       mismatched_caregiver_count: mismatchedCaregivers.length,
       mismatched_elders: mismatchedElders,
@@ -287,7 +274,7 @@ router.get("/review-completion", (req, res) => {
 });
 
 router.get("/status-distribution", (req, res) => {
-  const statuses = ["待审核", "在住", "外出就医", "已复核", "已转出"];
+  const statuses = ELDER_STATUSES;
   const result = {};
 
   statuses.forEach((status) => {
@@ -310,7 +297,7 @@ router.get("/handover-completion", (req, res) => {
   const startDate = start_date || defaultStart;
   const endDate = end_date || defaultEnd;
 
-  const shifts = ["早班", "中班", "晚班"];
+  const shifts = SHIFTS;
   const byShift = {};
 
   shifts.forEach((shift) => {

@@ -1,14 +1,12 @@
 const express = require("express");
 const router = express.Router();
 const { db } = require("../database");
-
-const STATUS_FLOW = {
-  待审核: ["在住", "已转出"],
-  在住: ["外出就医", "已复核", "已转出"],
-  外出就医: ["在住", "已转出"],
-  已复核: ["在住", "已转出"],
-  已转出: [],
-};
+const {
+  STATUS_FLOW,
+  SELF_CARE_LEVELS,
+  ACTIVE_STATUSES,
+  canTransitionStatus,
+} = require("../config/constants");
 
 router.get("/", (req, res) => {
   const { status, self_care_level } = req.query;
@@ -354,7 +352,7 @@ router.post("/:id/check-in", (req, res) => {
     return res.status(404).json({ error: "老人信息不存在" });
   }
 
-  if (!STATUS_FLOW[elder.status].includes("在住")) {
+  if (!canTransitionStatus(elder.status, "在住")) {
     return res
       .status(400)
       .json({ error: `当前状态「${elder.status}」无法办理入住` });
@@ -412,7 +410,7 @@ router.post("/:id/change-status", (req, res) => {
 
   const { new_status, reason } = req.body;
 
-  if (!STATUS_FLOW[elder.status].includes(new_status)) {
+  if (!canTransitionStatus(elder.status, new_status)) {
     return res
       .status(400)
       .json({ error: `无法从「${elder.status}」流转到「${new_status}」` });

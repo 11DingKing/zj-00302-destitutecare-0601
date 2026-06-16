@@ -1,12 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const { db } = require("../database");
-
-const SHIFT_TIMES = {
-  早班: "06:00-14:00",
-  中班: "14:00-22:00",
-  晚班: "22:00-06:00",
-};
+const { SHIFT_TIMES, SHIFTS } = require("../config/constants");
 
 router.get("/", (req, res) => {
   const {
