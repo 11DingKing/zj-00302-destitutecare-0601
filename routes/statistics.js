@@ -124,6 +124,36 @@ router.get("/care-ratio", (req, res) => {
           ? "100%"
           : "0%";
 
+    const mismatchedElders = db
+      .prepare(
+        `
+      SELECT DISTINCT e.id, e.name, e.self_care_level, e.status
+      FROM elders e
+      JOIN caregiver_assignments ca ON e.id = ca.elder_id
+      JOIN caregivers c ON ca.caregiver_id = c.id
+      WHERE e.self_care_level = ? 
+        AND e.status IN ('在住', '外出就医', '已复核')
+        AND c.care_level != e.self_care_level
+      ORDER BY e.name
+    `,
+      )
+      .all(level);
+
+    const mismatchedCaregivers = db
+      .prepare(
+        `
+      SELECT DISTINCT c.id, c.name, c.care_level, c.shift
+      FROM caregivers c
+      JOIN caregiver_assignments ca ON c.id = ca.caregiver_id
+      JOIN elders e ON ca.elder_id = e.id
+      WHERE c.care_level = ? 
+        AND c.status = '在岗'
+        AND e.self_care_level != c.care_level
+      ORDER BY c.name
+    `,
+      )
+      .all(level);
+
     result[level] = {
       elder_count: elderCount,
       caregiver_count: caregiverCount,
@@ -132,6 +162,10 @@ router.get("/care-ratio", (req, res) => {
       required_caregivers: requiredCaregivers,
       is_compliant: isCompliant,
       compliance_rate: complianceRate,
+      mismatched_elder_count: mismatchedElders.length,
+      mismatched_caregiver_count: mismatchedCaregivers.length,
+      mismatched_elders: mismatchedElders,
+      mismatched_caregivers: mismatchedCaregivers,
     };
   });
 
@@ -142,15 +176,32 @@ router.get("/care-ratio", (req, res) => {
     .get().count;
   let overallRequired = 0;
   let overallActual = 0;
+  let overallMismatchedElders = 0;
+  let overallMismatchedCaregivers = 0;
   levels.forEach((level) => {
     const levelData = result[level];
     overallRequired += levelData.required_caregivers;
     overallActual += levelData.caregiver_count;
+    overallMismatchedElders += levelData.mismatched_elder_count;
+    overallMismatchedCaregivers += levelData.mismatched_caregiver_count;
   });
   const overallCompliance =
     overallRequired > 0
       ? ((overallActual / overallRequired) * 100).toFixed(1) + "%"
       : "100%";
+
+  const bedMismatchCount = db
+    .prepare(
+      `
+    SELECT COUNT(*) as count
+    FROM elders e
+    JOIN beds b ON e.bed_id = b.id
+    WHERE e.status IN ('在住', '外出就医', '已复核')
+      AND b.self_care_level IS NOT NULL
+      AND b.self_care_level != e.self_care_level
+  `,
+    )
+    .get().count;
 
   res.json({
     by_level: result,
@@ -159,6 +210,10 @@ router.get("/care-ratio", (req, res) => {
       caregiver_count: overallActual,
       required_caregivers: overallRequired,
       compliance_rate: overallCompliance,
+      mismatched_elder_count: overallMismatchedElders,
+      mismatched_caregiver_count: overallMismatchedCaregivers,
+      bed_mismatch_count: bedMismatchCount,
+      has_mismatch: overallMismatchedElders > 0 || bedMismatchCount > 0,
     },
   });
 });

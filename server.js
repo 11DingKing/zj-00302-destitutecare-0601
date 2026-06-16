@@ -59,8 +59,16 @@ app.listen(PORT, () => {
   console.log(`\n📋 API 文档:`);
   console.log(`   GET  /api/elders           - 获取老人列表`);
   console.log(`   POST /api/elders           - 新增老人档案`);
+  console.log(
+    `   PUT  /api/elders/:id       - 更新老人档案（等级变更自动检测匹配性）`,
+  );
   console.log(`   POST /api/elders/:id/check-in - 办理入住`);
   console.log(`   POST /api/elders/:id/change-status - 状态流转`);
+  console.log(
+    `   POST /api/elders/:id/change-bed - 调床（等级变更后更换匹配床位）`,
+  );
+  console.log(`   POST /api/elders/:id/reassign-caregivers - 重新分配护理员`);
+  console.log(`   GET  /api/elders/mismatch/list - 床位/护理员不匹配老人列表`);
   console.log(`   GET  /api/beds             - 获取床位列表`);
   console.log(`   GET  /api/caregivers       - 获取护理人员列表`);
   console.log(`   GET  /api/care-records     - 获取护理记录`);
@@ -77,7 +85,9 @@ app.listen(PORT, () => {
   console.log(`   POST /api/handovers/:id/confirm - 确认签收`);
   console.log(`   GET  /api/statistics/overview - 总览统计`);
   console.log(`   GET  /api/statistics/by-self-care-level - 按自理等级统计`);
-  console.log(`   GET  /api/statistics/care-ratio - 护理配比统计`);
+  console.log(
+    `   GET  /api/statistics/care-ratio - 护理配比统计（含不匹配明细）`,
+  );
   console.log(`   GET  /api/statistics/review-completion - 复核完成率`);
   console.log(`   GET  /api/statistics/handover-completion - 交接完成率\n`);
 });
